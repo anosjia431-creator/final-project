@@ -1,0 +1,269 @@
+/*
+Project Title: Rice Retail Store
+Topic No.: 37
+Phase 1: Parallel Arrays and Strings
+Student Name: Jia Anos
+Section: BSIT 1A
+Date: December 7, 2026
+*/
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+#define MAX_RICE 100
+#define TEXT_LEN 50
+
+char variety[MAX_RICE][TEXT_LEN];
+char supplier[MAX_RICE][TEXT_LEN];
+float kilos[MAX_RICE];
+float price[MAX_RICE];
+int n = 5;
+
+/* Reads a line of text and removes the newline. */
+void readText(const char prompt[], char text[], int size) {
+    printf("%s", prompt);
+    if (fgets(text, size, stdin) != NULL) {
+        text[strcspn(text, "\n")] = '\0';
+    }
+}
+
+/* Reads a valid non-negative number. */
+float readNumber(const char prompt[], int allowZero) {
+    char line[100], *end;
+    float value;
+    while (1) {
+        printf("%s", prompt);
+        if (!fgets(line, sizeof(line), stdin)) continue;
+        value = strtof(line, &end);
+        while (isspace((unsigned char)*end)) end++;
+        if (end != line && *end == '\0' && value >= 0 &&
+            (allowZero || value > 0)) return value;
+        printf("Invalid input. Please enter a valid %s number.\n",
+               allowZero ? "non-negative" : "positive");
+    }
+}
+
+/* Displays all rice records in aligned columns. */
+void displayRecords(void) {
+    int i;
+    if (n == 0) {
+        printf("\nNo rice records available.\n");
+        return;
+    }
+    printf("\n%-4s %-20s %-20s %12s %14s\n",
+           "No.", "Rice Variety", "Supplier", "Stock (kg)", "Price/kg");
+    printf("--------------------------------------------------------------------------\n");
+    for (i = 0; i < n; i++) {
+        printf("%-4d %-20s %-20s %12.2f %14.2f\n",
+               i + 1, variety[i], supplier[i], kilos[i], price[i]);
+    }
+}
+
+/* Adds a new rice record at the end of the arrays. */
+void addRecord(void) {
+    if (n >= MAX_RICE) {
+        printf("\nThe rice list is full. Cannot add more records.\n");
+        return;
+    }
+    readText("Enter rice variety: ", variety[n], TEXT_LEN);
+    readText("Enter supplier: ", supplier[n], TEXT_LEN);
+    kilos[n] = readNumber("Enter kilos in stock: ", 1);
+    price[n] = readNumber("Enter price per kilo: ", 0);
+    if (strlen(variety[n]) == 0 || strlen(supplier[n]) == 0) {
+        printf("Variety and supplier cannot be empty. Record not added.\n");
+        return;
+    }
+    n++;
+    printf("Rice record added successfully.\n");
+}
+
+/* Updates an existing rice record. */
+void updateRecord(void) {
+    int index;
+    displayRecords();
+    if (n == 0) return;
+    printf("\nEnter record number to update (1-%d): ", n);
+    char line[30];
+    if (!fgets(line, sizeof(line), stdin)) return;
+    index = atoi(line) - 1;
+    if (index < 0 || index >= n) {
+        printf("Invalid record number.\n");
+        return;
+    }
+    readText("New rice variety: ", variety[index], TEXT_LEN);
+    readText("New supplier: ", supplier[index], TEXT_LEN);
+    kilos[index] = readNumber("New kilos in stock: ", 1);
+    price[index] = readNumber("New price per kilo: ", 0);
+    if (strlen(variety[index]) == 0 || strlen(supplier[index]) == 0) {
+        printf("Text fields cannot be empty. Please update the record again.\n");
+        return;
+    }
+    printf("Record updated successfully.\n");
+}
+
+/* Deletes a record and shifts the remaining array elements. */
+void deleteRecord(void) {
+    int index, i;
+    char line[30];
+    displayRecords();
+    if (n == 0) return;
+    printf("\nEnter record number to delete (1-%d): ", n);
+    if (!fgets(line, sizeof(line), stdin)) return;
+    index = atoi(line) - 1;
+    if (index < 0 || index >= n) {
+        printf("Invalid record number.\n");
+        return;
+    }
+    for (i = index; i < n - 1; i++) {
+        strcpy(variety[i], variety[i + 1]);
+        strcpy(supplier[i], supplier[i + 1]);
+        kilos[i] = kilos[i + 1];
+        price[i] = price[i + 1];
+    }
+    n--;
+    printf("Record deleted successfully.\n");
+}
+
+/* Searches rice variety or supplier without case sensitivity. */
+void searchRecord(void) {
+    char key[TEXT_LEN], a[TEXT_LEN], b[TEXT_LEN];
+    int i, found = 0;
+    readText("Enter variety or supplier to search: ", key, TEXT_LEN);
+    for (i = 0; key[i]; i++) key[i] = (char)tolower((unsigned char)key[i]);
+    printf("\nSearch results:\n");
+    for (i = 0; i < n; i++) {
+        strcpy(a, variety[i]);
+        strcpy(b, supplier[i]);
+        for (int j = 0; a[j]; j++) a[j] = (char)tolower((unsigned char)a[j]);
+        for (int j = 0; b[j]; j++) b[j] = (char)tolower((unsigned char)b[j]);
+        if (strstr(a, key) || strstr(b, key)) {
+            printf("%-20s %-20s Stock: %.2f kg  Price/kg: %.2f\n",
+                   variety[i], supplier[i], kilos[i], price[i]);
+            found = 1;
+        }
+    }
+    if (!found) printf("No matching record found.\n");
+}
+
+/* Sorts all parallel arrays by rice variety from A to Z. */
+void sortByVariety(void) {
+    int i, j;
+    char tempText[TEXT_LEN];
+    float temp;
+    for (i = 0; i < n - 1; i++) {
+        for (j = 0; j < n - i - 1; j++) {
+            int comparison = 0, k = 0;
+            while (variety[j][k] && variety[j + 1][k]) {
+                int c1 = tolower((unsigned char)variety[j][k]);
+                int c2 = tolower((unsigned char)variety[j + 1][k]);
+                if (c1 != c2) { comparison = c1 - c2; break; }
+                k++;
+            }
+            if (comparison == 0)
+                comparison = tolower((unsigned char)variety[j][k]) -
+                             tolower((unsigned char)variety[j + 1][k]);
+            if (comparison > 0) {
+                strcpy(tempText, variety[j]);
+                strcpy(variety[j], variety[j + 1]);
+                strcpy(variety[j + 1], tempText);
+                strcpy(tempText, supplier[j]);
+                strcpy(supplier[j], supplier[j + 1]);
+                strcpy(supplier[j + 1], tempText);
+                temp = kilos[j]; kilos[j] = kilos[j + 1]; kilos[j + 1] = temp;
+                temp = price[j]; price[j] = price[j + 1]; price[j + 1] = temp;
+            }
+        }
+    }
+    printf("Records sorted by rice variety (A-Z).\n");
+}
+
+/* Sorts all parallel arrays by price per kilo, lowest to highest. */
+void sortByPrice(void) {
+    int i, j;
+    char tempText[TEXT_LEN];
+    float temp;
+    for (i = 0; i < n - 1; i++) {
+        for (j = 0; j < n - i - 1; j++) {
+            if (price[j] > price[j + 1]) {
+                strcpy(tempText, variety[j]);
+                strcpy(variety[j], variety[j + 1]);
+                strcpy(variety[j + 1], tempText);
+                strcpy(tempText, supplier[j]);
+                strcpy(supplier[j], supplier[j + 1]);
+                strcpy(supplier[j + 1], tempText);
+                temp = kilos[j]; kilos[j] = kilos[j + 1]; kilos[j + 1] = temp;
+                temp = price[j]; price[j] = price[j + 1]; price[j + 1] = temp;
+            }
+        }
+    }
+    printf("Records sorted by price per kilo (lowest to highest).\n");
+}
+
+/* Records a sale in kilos and subtracts it from the available stock. */
+void recordSale(void) {
+    int index;
+    char line[30];
+    float sold;
+    displayRecords();
+    if (n == 0) return;
+    printf("\nEnter record number for the sale (1-%d): ", n);
+    if (!fgets(line, sizeof(line), stdin)) return;
+    index = atoi(line) - 1;
+    if (index < 0 || index >= n) {
+        printf("Invalid record number.\n");
+        return;
+    }
+    sold = readNumber("Enter kilos sold: ", 0);
+    if (sold > kilos[index]) {
+        printf("Sale rejected. Not enough stock available.\n");
+        return;
+    }
+    kilos[index] -= sold;
+    printf("Sale recorded! Total: %.2f. Remaining stock: %.2f kg.\n",
+           sold * price[index], kilos[index]);
+}
+
+int main(void) {
+    int choice;
+    char line[30];
+
+    /* Five sample records are loaded when the program starts. */
+    strcpy(variety[0], "Sinandomeng"); strcpy(supplier[0], "Golden Grains");
+    kilos[0] = 150; price[0] = 55;
+    strcpy(variety[1], "Jasmine"); strcpy(supplier[1], "ABC Trading");
+    kilos[1] = 100; price[1] = 60;
+    strcpy(variety[2], "Well-Milled"); strcpy(supplier[2], "City Rice Supply");
+    kilos[2] = 200; price[2] = 52;
+    strcpy(variety[3], "Dinorado"); strcpy(supplier[3], "Farmers United");
+    kilos[3] = 120; price[3] = 65;
+    strcpy(variety[4], "Brown Rice"); strcpy(supplier[4], "Healthy Harvest");
+    kilos[4] = 80; price[4] = 70;
+
+    do {
+        printf("\n========== RICE RETAIL STORE ==========\n");
+        printf("1. Add Rice Record\n2. Display All Records\n");
+        printf("3. Update Rice Record\n4. Delete Rice Record\n");
+        printf("5. Search Rice Record\n6. Sort by Variety (A-Z)\n");
+        printf("7. Sort by Price per Kilo\n8. Record a Sale\n9. Exit\n");
+        printf("Enter your choice: ");
+        if (!fgets(line, sizeof(line), stdin)) break;
+        choice = atoi(line);
+
+        switch (choice) {
+            case 1: addRecord(); break;
+            case 2: displayRecords(); break;
+            case 3: updateRecord(); break;
+            case 4: deleteRecord(); break;
+            case 5: searchRecord(); break;
+            case 6: sortByVariety(); displayRecords(); break;
+            case 7: sortByPrice(); displayRecords(); break;
+            case 8: recordSale(); break;
+            case 9: printf("Thank you for using Rice Retail Store!\n"); break;
+            default: printf("Invalid menu choice. Please choose 1-9.\n");
+        }
+    } while (choice != 9);
+
+    return 0;
+}
